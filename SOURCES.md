@@ -1,0 +1,37 @@
+# Источники
+
+Все ссылки проверены 25 ноября 2026 года.
+
+## Официальная документация и спецификации
+
+1. W3C. *Service Workers* (спецификация). https://www.w3.org/TR/service-workers/
+2. W3C. *Web Application Manifest* (спецификация). https://www.w3.org/TR/appmanifest/
+3. MDN Web Docs. *Progressive web apps*. https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps
+4. MDN Web Docs. *Web application manifest*. https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest
+5. MDN Web Docs. *Service Worker API*. https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API
+6. MDN Web Docs. *Using Service Workers*. https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API/Using_Service_Workers
+7. MDN Web Docs. *Cache* (Cache Storage API). https://developer.mozilla.org/en-US/docs/Web/API/Cache
+8. MDN Web Docs. *IndexedDB API*. https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API
+9. MDN Web Docs. *Storage quotas and eviction criteria*. https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria
+10. MDN Web Docs. *Window: beforeinstallprompt event*. https://developer.mozilla.org/en-US/docs/Web/API/Window/beforeinstallprompt_event
+
+## Руководства
+
+11. web.dev. *Learn PWA* (курс). https://web.dev/learn/pwa
+12. web.dev. *What does it take to be installable?* (критерии установки в Chrome). https://web.dev/articles/install-criteria
+13. web.dev. *The service worker lifecycle*. https://web.dev/articles/service-worker-lifecycle
+14. web.dev. *The Offline Cookbook* / *Common techniques to build offline applications* (стратегии кэширования). https://web.dev/articles/offline-cookbook
+15. Chrome for Developers. *Workbox*. https://developer.chrome.com/docs/workbox
+16. Vite PWA (`vite-plugin-pwa`). https://vite-pwa-org.netlify.app/
+
+## Поддержка в браузерах
+
+17. WebKit. *WebKit Features in Safari 26.0* (раздел «Every site can be a web app on iOS and iPadOS»). https://webkit.org/blog/17333/webkit-features-in-safari-26-0/
+18. WebKit. *Web Push for Web Apps on iOS and iPadOS* (iOS 16.4). https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/
+19. Mozilla. *Firefox 143.0 Release Notes* (веб-приложения на панели задач Windows). https://www.firefox.com/en-US/firefox/143.0/releasenotes/
+20. Can I use. *Service Workers*. https://caniuse.com/serviceworkers
+
+## Примеры PWA для изучения
+
+21. Squoosh (сжатие изображений, работает офлайн). https://squoosh.app
+22. Excalidraw (доска для рисования, устанавливается). https://excalidraw.com

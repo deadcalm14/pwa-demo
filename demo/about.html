@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>О приложении — Мои расходы</title>
+  <meta name="theme-color" content="#2c3a8c">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <!--
+    Эту страницу НЕ кладут в кэш при установке (её нет в SHELL_FILES).
+    Она сохранится, только когда вы откроете её с интернетом.
+    Проверка: включите офлайн-режим до первого визита — увидите offline.html.
+  -->
+  <main class="page">
+    <p><a href="./">← К расходам</a></p>
+    <div class="panel">
+      <h1>О приложении</h1>
+      <p>«Мои расходы» — учебный пример Progressive Web App. Это обычный сайт на HTML, CSS и JavaScript без фреймворков, к которому добавлены три вещи:</p>
+      <ol>
+        <li><strong>Манифест</strong> (<code>manifest.webmanifest</code>): название, иконки, цвета и режим окна. По нему браузер предлагает установку.</li>
+        <li><strong>Service Worker</strong> (<code>sw.js</code>): перехватывает запросы и отвечает из кэша, когда сети нет.</li>
+        <li><strong>IndexedDB</strong> (<code>js/db.js</code>): хранит траты на устройстве, поэтому сервер не нужен.</li>
+      </ol>
+      <p>Откройте внизу главной страницы панель «Под капотом», чтобы увидеть, какой запрос воркер отдал из кэша, а какой из сети.</p>
+    </div>
+  </main>
+</body>
+</html>

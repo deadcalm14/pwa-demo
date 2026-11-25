@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Нет подключения — Мои расходы</title>
+  <meta name="theme-color" content="#2c3a8c">
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="offline">
+  <!--
+    Эта страница лежит в кэше с момента установки Service Worker.
+    Воркер показывает её, когда пользователь открывает страницу,
+    которой нет ни в сети, ни в кэше.
+  -->
+  <main class="page">
+    <div class="panel">
+      <h1>Эта страница недоступна без сети</h1>
+      <p>Вы ещё не открывали её с интернетом, поэтому копии на устройстве нет.</p>
+      <p>Ваши траты при этом на месте: они хранятся в браузере и работают офлайн.</p>
+      <p><a class="btn btn-primary" href="./">Открыть мои расходы</a></p>
+    </div>
+  </main>
+</body>
+</html>

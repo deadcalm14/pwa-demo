@@ -1,0 +1,16 @@
+{
+  "name": "pwa-demo",
+  "version": "1.0.0",
+  "description": "Progressive Web Apps: устанавливаемое веб-приложение с офлайн-режимом. Демо, презентация и практическое задание.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js demo 8080",
+    "task": "node server.js task/starter 8081",
+    "solution": "node server.js task/solution 8082"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}

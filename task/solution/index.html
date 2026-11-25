@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Цитатник</title>
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <!-- Шаг 1: манифест и цвет интерфейса браузера -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0f6b5c">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+</head>
+<body>
+  <main class="card">
+    <h1>Цитатник</h1>
+    <!-- Задание со звёздочкой: индикатор сети -->
+    <p id="status" class="status" role="status"></p>
+    <figure id="quote">
+      <blockquote id="quote-text">Загружаю цитату…</blockquote>
+      <figcaption id="quote-author"></figcaption>
+    </figure>
+    <div class="actions">
+      <button id="next">Другая цитата</button>
+      <button id="save" class="secondary">В избранное</button>
+    </div>
+
+    <section>
+      <h2>Избранное</h2>
+      <ul id="favorites"><li class="muted">Здесь появятся сохранённые цитаты.</li></ul>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

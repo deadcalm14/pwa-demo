@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "Мои расходы — учёт трат офлайн",
+  "short_name": "Расходы",
+  "description": "Учёт личных расходов, который работает без интернета. Демо Progressive Web App.",
+  "lang": "ru",
+  "start_url": "./?source=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#e6eaf2",
+  "theme_color": "#2c3a8c",
+  "categories": ["finance", "productivity"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "screenshots/wide.png", "sizes": "1280x800", "type": "image/png", "form_factor": "wide", "label": "Траты и итоги на компьютере" },
+    { "src": "screenshots/narrow.png", "sizes": "390x844", "type": "image/png", "form_factor": "narrow", "label": "Чек расходов на телефоне" }
+  ],
+  "shortcuts": [
+    { "name": "О приложении", "url": "./about.html", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
