@@ -38,7 +38,14 @@
 23. Mozilla. *Firefox 143.0 Release Notes* (веб-приложения на панели задач Windows). https://www.firefox.com/en-US/firefox/143.0/releasenotes/
 24. Can I use. *Service Workers*. https://caniuse.com/serviceworkers
 
+## Примеры использования
+
+25. web.dev. *Twitter Lite PWA Significantly Increases Engagement and Reduces Data Usage*. https://web.dev/case-studies/twitter
+26. NearForm. *Starbucks Ordering and Store Locator Progressive Web App*. https://commerce.nearform.com/work/starbucks-progressive-web-app
+27. Formidable. *Starbucks Progressive Web App*. https://formidable.com/work/starbucks-progressive-web-app
+28. Chrome Developers (Addy Osmani). *A Pinterest Progressive Web App Performance Case Study*. https://medium.com/p/3bd6ed2e6154
+
 ## Примеры PWA для изучения
 
-25. Squoosh (сжатие изображений, работает офлайн). https://squoosh.app
-26. Excalidraw (доска для рисования, устанавливается). https://excalidraw.com
+29. Squoosh (сжатие изображений, работает офлайн). https://squoosh.app
+30. Excalidraw (доска для рисования, устанавливается). https://excalidraw.com

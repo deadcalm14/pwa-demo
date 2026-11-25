@@ -1,11 +1,3 @@
-/*
- * E2E-тесты PWA в настоящем Chromium (Playwright).
- * Каждый тест — новый контекст браузера (чистые кэши, IndexedDB, Service Worker)
- * и, где нужно, своя копия приложения во временной папке.
- *
- * Запуск: npm run test:e2e
- * Нужен браузер: npx playwright install chromium (или переменная CHROME_PATH).
- */
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { appendFile, cp, mkdtemp, rm } from 'node:fs/promises';
@@ -25,10 +17,7 @@ before(async () => {
 });
 after(() => browser?.close());
 
-/**
- * Копия демо во временной папке + сервер на свободном порту.
- * @returns {Promise<{ dir: string, url: string, requests: string[], close: () => Promise<void> }>}
- */
+/** @returns {Promise<{ dir: string, url: string, requests: string[], close: () => Promise<void> }>} */
 async function serveCopy() {
   const dir = await mkdtemp(path.join(tmpdir(), 'pwa-e2e-'));
   await cp(DEMO, dir, { recursive: true });
@@ -49,10 +38,7 @@ async function serveCopy() {
   };
 }
 
-/**
- * Новая вкладка в чистом контексте; собирает ошибки консоли (включая нарушения CSP).
- * @param {import('playwright').BrowserContextOptions} [options]
- */
+/** @param {import('playwright').BrowserContextOptions} [options] */
 async function openApp(url, options = {}) {
   const context = await browser.newContext({ locale: 'ru-RU', ...options });
   const page = await context.newPage();
@@ -112,7 +98,6 @@ describe('PWA «Мои расходы»', () => {
     const manifest = await cdp.send('Page.getAppManifest');
     assert.deepEqual(manifest.errors, []);
     const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors');
-    // Тестовый контекст — инкогнито, а в нём установка запрещена. Других причин быть не должно.
     assert.deepEqual(installabilityErrors.map((e) => e.errorId).filter((id) => id !== 'in-incognito'), []);
     assert.deepEqual(errors, []);
     await context.close();
@@ -150,7 +135,6 @@ describe('PWA «Мои расходы»', () => {
     assert.match(await page.textContent('#fx') ?? '', /Курсы от/);
     assert.doesNotMatch(await page.textContent('#tip-text') ?? '', /появится/);
     assert.equal(await page.textContent('#net-status'), 'Без сети');
-    // Ошибки загрузки ресурсов без сети ожидаемы, ошибок скриптов быть не должно.
     assert.deepEqual(errors.filter((e) => !e.includes('ERR_INTERNET_DISCONNECTED')), []);
     await context.close();
   });
@@ -183,7 +167,6 @@ describe('PWA «Мои расходы»', () => {
     await addExpense(page, 'Хлеб', '60');
     const problems = await page.evaluate(() => {
       const bad = [];
-      // Проверяем то, что доступно пользователю: скрытые элементы скринридер не видит.
       const visible = (/** @type {Element} */ el) => !el.closest('[hidden], dialog:not([open])');
       for (const b of [...document.querySelectorAll('button')].filter(visible)) {
         if (!(b.textContent?.trim() || b.getAttribute('aria-label'))) bad.push(b.outerHTML);
@@ -205,10 +188,9 @@ describe('обновление приложения', () => {
     try {
       const { context, page, errors } = await openApp(app.url);
       await waitForDataCache(page);
-      await page.evaluate(() => caches.open('other-project-cache')); // кэш «соседнего» проекта на том же origin
+      await page.evaluate(() => caches.open('other-project-cache'));
       const oldVersion = await page.evaluate(() => caches.keys()).then((k) => k.find((n) => n.startsWith('moi-rashody-shell-')));
 
-      // Выпускаем новую версию: правим CSS и пересобираем манифест.
       await appendFile(path.join(app.dir, 'css/styles.css'), '\n.brand { letter-spacing: .01em; }\n');
       const { version } = await injectManifest(app.dir);
       app.requests.length = 0;
@@ -217,7 +199,6 @@ describe('обновление приложения', () => {
       await page.locator('#toast:not([hidden])').waitFor({ timeout: 10_000 });
       assert.equal(await page.textContent('#toast-text'), 'Доступна новая версия приложения.');
 
-      // Инкрементальное обновление: скачаны только изменённый CSS и сам sw.js.
       assert.ok(app.requests.includes('/css/styles.css'));
       assert.ok(!app.requests.includes('/js/app.js'), 'неизменённый app.js скачан повторно');
 
@@ -242,7 +223,6 @@ describe('обновление приложения', () => {
     const app = await serveCopy();
     try {
       const { context, page } = await openApp(app.url);
-      // Имитируем рассинхрон (как CDN со старой копией): CSS изменился, а манифест — нет.
       await appendFile(path.join(app.dir, 'css/styles.css'), '\n/* не та версия */\n');
       await appendFile(path.join(app.dir, 'sw.js'), '\n// изменение, чтобы браузер увидел новый sw.js\n');
 

@@ -1,13 +1,4 @@
 // @ts-check
-/*
- * Хранилище трат на IndexedDB.
- *
- * Почему не localStorage: он синхронный (блокирует интерфейс), хранит только строки
- * и недоступен из Service Worker. IndexedDB асинхронная, хранит объекты,
- * поддерживает индексы и транзакции, а квота — общая квота сайта (сотни МБ и больше).
- *
- * API IndexedDB построено на событиях, поэтому оборачиваем его в промисы.
- */
 
 /**
  * @typedef {object} Expense
@@ -19,7 +10,6 @@
  * @property {number} createdAt      мс с 1970 года
  */
 
-// Имя с префиксом приложения: IndexedDB, как и Cache Storage, общая для всего origin.
 export const DB_NAME = 'moi-rashody';
 const DB_VERSION = 1;
 const STORE = 'expenses';
@@ -33,7 +23,6 @@ function openDB() {
   dbPromise = new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
 
-    // Первое открытие или рост DB_VERSION: здесь создаётся и мигрирует схема.
     request.onupgradeneeded = () => {
       const db = request.result;
       if (!db.objectStoreNames.contains(STORE)) {
@@ -43,8 +32,7 @@ function openDB() {
     };
     request.onsuccess = () => {
       const db = request.result;
-      // Другая вкладка с новой версией приложения хочет обновить схему:
-      // закрываем соединение, иначе её обновление заблокируется.
+      // другая вкладка обновляет схему — освобождаем базу
       db.onversionchange = () => {
         db.close();
         dbPromise = null;
@@ -64,14 +52,12 @@ function openDB() {
 }
 
 /**
- * Выполняет действие в транзакции. Промис выполняется, только когда транзакция
- * зафиксирована (oncomplete), а не когда выполнился запрос: так ошибка записи,
- * например нехватка квоты (QuotaExceededError), не потеряется.
  * @template T
  * @param {IDBTransactionMode} mode
  * @param {(store: IDBObjectStore) => IDBRequest<T>} action
  * @returns {Promise<T>}
  */
+// промис завершается после фиксации транзакции, чтобы не потерять ошибки записи
 async function withStore(mode, action) {
   const db = await openDB();
   return new Promise((resolve, reject) => {

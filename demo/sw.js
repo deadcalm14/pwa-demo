@@ -1,50 +1,33 @@
 // @ts-check
-/*
- * Service Worker демо-приложения «Мои расходы».
- *
- * Service Worker — скрипт, который браузер запускает отдельно от страницы
- * (в своём потоке, без доступа к DOM). Он стоит между страницей и сетью
- * и перехватывает запросы страниц из своей области (scope).
- *
- * Жизненный цикл:  install  →  (waiting)  →  activate  →  fetch / message
- *
- * Новая версия выпускается автоматически: `npm run build` пересчитывает хэши
- * файлов оболочки в блоке <precache> ниже. Изменился хоть один файл —
- * изменился sw.js — браузер устанавливает новую версию.
- */
 
-/** `self` в файле воркера — это ServiceWorkerGlobalScope (приведение типа для проверки tsc). */
+// self в воркере — ServiceWorkerGlobalScope (приведение типа для tsc)
 const sw = /** @type {ServiceWorkerGlobalScope} */ (/** @type {unknown} */ (self));
 
 // <precache> — генерируется `npm run build`, не редактируйте вручную
-const VERSION = 'a72277a2';
+const VERSION = '0114e57c';
 /** @type {{ url: string, revision: string }[]} */
 const PRECACHE = [
-  { url: './', revision: '8ffdedb08569fbe6' },
-  { url: './index.html', revision: '8ffdedb08569fbe6' },
-  { url: './offline.html', revision: '765bc956797faf80' },
+  { url: './', revision: '758625c6377c0bd0' },
+  { url: './index.html', revision: '758625c6377c0bd0' },
+  { url: './offline.html', revision: '175afeefeaa19810' },
   { url: './manifest.webmanifest', revision: '317db6494d62bbe7' },
-  { url: './css/styles.css', revision: '30595450cd887d6e' },
-  { url: './js/app.js', revision: 'b848522ddebee6dc' },
-  { url: './js/db.js', revision: 'a1a23624e0f65ea9' },
-  { url: './js/dom.js', revision: '9f318efc2b608d46' },
-  { url: './js/money.js', revision: '446233c5587b5030' },
-  { url: './js/pwa.js', revision: 'c598114e160cfeb5' },
+  { url: './css/styles.css', revision: 'e67b3916b6c6f541' },
+  { url: './js/app.js', revision: 'cf95a5fea5c756f9' },
+  { url: './js/db.js', revision: 'f5ff36e52da42eb3' },
+  { url: './js/dom.js', revision: 'e3ca1822be3aa49c' },
+  { url: './js/money.js', revision: '0d32c559b4b78ca8' },
+  { url: './js/pwa.js', revision: '5147be03015424b6' },
   { url: './icons/favicon.svg', revision: '58d588092ad130c0' },
   { url: './icons/icon-192.png', revision: 'd7167a0a973dce35' },
   { url: './icons/icon-512.png', revision: 'd2de80c21bb9012f' },
 ];
 // </precache>
 
-/*
- * Имена кэшей начинаются с идентификатора приложения. Cache Storage общий
- * для всего origin: на GitHub Pages все проекты вида login.github.io/* живут
- * на одном origin, и удалять «все кэши, кроме своих» нельзя — снесём чужие.
- */
+// префикс, чтобы не трогать кэши других приложений на том же домене
 const APP = 'moi-rashody';
-const SHELL_CACHE = `${APP}-shell-${VERSION}`; // оболочка, привязана к версии
-const PAGES_CACHE = `${APP}-pages-${VERSION}`; // HTML ссылается на файлы оболочки той же версии
-const DATA_CACHE = `${APP}-data`;              // данные не зависят от версии кода: переживают обновления
+const SHELL_CACHE = `${APP}-shell-${VERSION}`;
+const PAGES_CACHE = `${APP}-pages-${VERSION}`;
+const DATA_CACHE = `${APP}-data`;
 const KEEP = new Set([SHELL_CACHE, PAGES_CACHE, DATA_CACHE]);
 
 const DATA_URLS = ['./data/rates.json', './data/tips.json'];
@@ -52,41 +35,29 @@ const REVISION_HEADER = 'x-precache-revision';
 const NETWORK_TIMEOUT_MS = 3000;
 const PRECACHE_URLS = new Set(PRECACHE.map((e) => new URL(e.url, sw.location.href).href));
 
-/* ---------------------------------------------------------------- install */
-
 sw.addEventListener('install', (event) => {
-  // waitUntil не даёт браузеру считать установку завершённой, пока промис не выполнится.
-  // Если precache() отклонится — установка провалится, браузер повторит её позже,
-  // а пользователи продолжат работать со старой, целостной версией.
   event.waitUntil(Promise.all([precache(), warmDataCache()]));
-  // skipWaiting() здесь специально НЕ вызываем: новая версия ждёт,
-  // пока пользователь сам нажмёт «Обновить» (см. обработчик message).
 });
 
 async function precache() {
   const cache = await caches.open(SHELL_CACHE);
   await Promise.all(
     PRECACHE.map(async ({ url, revision }) => {
-      // 1. Файл не менялся с прошлой версии — копируем из старого кэша без сети.
+      // файл не изменился — берём из кэша прошлой версии
       const previous = await findPrecached(url, revision);
       if (previous) return cache.put(url, previous);
 
-      // 2. cache: 'reload' — в обход HTTP-кэша браузера. Иначе addAll() мог бы взять
-      //    файл, закэшированный сервером (GitHub Pages: max-age=600), и в кэш попала бы
-      //    смесь старых и новых файлов.
+      // cache: 'reload' — мимо HTTP-кэша браузера
       const response = await fetch(new Request(url, { cache: 'reload' }));
       if (!response.ok) throw new Error(`precache: ${url} → HTTP ${response.status}`);
       const body = await response.arrayBuffer();
 
-      // 3. Проверка целостности: содержимое должно совпасть с ревизией из build-скрипта.
-      //    Не совпало — CDN ещё раздаёт старую копию: прерываем установку.
+      // содержимое должно совпасть с хэшем из build-скрипта
       const actual = (await sha256(body)).slice(0, 16);
       if (actual !== revision) {
         throw new Error(`precache: ${url} — ожидалась ревизия ${revision}, получена ${actual}`);
       }
 
-      // Пересоздаём ответ: так в кэш не попадёт «redirected»-ответ (Safari откажется
-      // отдавать его на навигацию), а заодно сохраняем ревизию в заголовке.
       const headers = new Headers(response.headers);
       headers.set(REVISION_HEADER, revision);
       return cache.put(url, new Response(body, { status: 200, headers }));
@@ -94,12 +65,7 @@ async function precache() {
   );
 }
 
-/**
- * Прогрев кэша данных («on install, not as a dependency» из Offline Cookbook).
- * При первом визите страница запрашивает курсы раньше, чем воркер начинает её
- * контролировать, и без прогрева данные появились бы в кэше только со второго визита.
- * Ошибки не прерывают установку: данные — не часть оболочки.
- */
+// курсы и советы в кэш сразу при установке, ошибки не критичны
 async function warmDataCache() {
   const cache = await caches.open(DATA_CACHE);
   await Promise.all(
@@ -112,7 +78,6 @@ async function warmDataCache() {
 }
 
 /**
- * Ищет файл с той же ревизией в кэшах оболочки прошлых версий.
  * @param {string} url
  * @param {string} revision
  */
@@ -131,77 +96,59 @@ async function sha256(data) {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-/* --------------------------------------------------------------- activate */
-
 sw.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
-      // Navigation preload: браузер начинает загрузку HTML параллельно с запуском
-      // воркера, а не после него. Экономит время холодного старта воркера.
       await sw.registration.navigationPreload?.enable();
 
-      // Удаляем только СВОИ кэши прошлых версий.
+      // удаляем только свои кэши старых версий
       const names = await caches.keys();
       await Promise.all(
         names.filter((n) => n.startsWith(`${APP}-`) && !KEEP.has(n)).map((n) => caches.delete(n))
       );
-      // Берём под контроль уже открытые вкладки без перезагрузки.
       await sw.clients.claim();
     })()
   );
 });
 
-/* ---------------------------------------------------------------- message */
-
 sw.addEventListener('message', (event) => {
   const type = event.data?.type;
   if (type === 'SKIP_WAITING') {
-    // Пользователь согласился обновиться: новая версия сразу становится активной.
     sw.skipWaiting();
   }
   if (type === 'GET_INFO') {
-    // Страница спрашивает версию и журнал (для панели «Под капотом»).
     event.ports[0]?.postMessage({ version: VERSION, log: fetchLog });
   }
 });
-
-/* ------------------------------------------------------------------ fetch */
 
 sw.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // Кэшировать можно только GET. Чужие домены не трогаем — пусть идут в сеть как обычно.
   if (request.method !== 'GET' || url.origin !== sw.location.origin) return;
 
-  // 1. Переходы между страницами → Network First + офлайн-страница.
+  // HTML-страницы
   if (request.mode === 'navigate') {
     event.respondWith(pageStrategy(event));
     return;
   }
-  // 2. Курсы валют: важна свежесть → Network First.
+  // курсы: сначала сеть
   if (url.pathname.endsWith('/data/rates.json')) {
     event.respondWith(networkFirst(event, DATA_CACHE));
     return;
   }
-  // 3. Советы дня: важна скорость, свежесть не критична → Stale-While-Revalidate.
+  // советы: сразу из кэша, обновление в фоне
   if (url.pathname.endsWith('/data/tips.json')) {
     event.respondWith(staleWhileRevalidate(event, DATA_CACHE));
     return;
   }
-  // 4. Файлы оболочки → Cache First.
+  // файлы приложения: сначала кэш
   if (PRECACHE_URLS.has(url.href)) {
     event.respondWith(cacheFirst(event));
   }
-  // Остальное (скриншоты из манифеста и т. п.) браузер загрузит сам.
 });
 
-/* ------------------------------------------------------------- стратегии */
-
-/**
- * Cache First: ответ из кэша оболочки; в сеть — только если файла там нет.
- * @param {FetchEvent} event
- */
+/** @param {FetchEvent} event */
 async function cacheFirst(event) {
   const started = performance.now();
   const cached = await (await caches.open(SHELL_CACHE)).match(event.request);
@@ -214,9 +161,6 @@ async function cacheFirst(event) {
 }
 
 /**
- * Network First: свежий ответ из сети; нет сети или она молчит дольше таймаута —
- * последняя сохранённая копия. Запрос в сеть при этом не отменяется: если ответ
- * придёт позже, он обновит кэш к следующему разу.
  * @param {FetchEvent} event
  * @param {string} cacheName
  */
@@ -248,8 +192,6 @@ async function networkFirst(event, cacheName) {
 }
 
 /**
- * Stale-While-Revalidate: сразу отдаём копию из кэша (пусть и устаревшую),
- * а параллельно скачиваем свежую и кладём в кэш — к следующему разу.
  * @param {FetchEvent} event
  * @param {string} cacheName
  */
@@ -265,7 +207,7 @@ async function staleWhileRevalidate(event, cacheName) {
     .catch(() => undefined);
 
   if (cached) {
-    event.waitUntil(update); // не даём браузеру остановить воркер до конца обновления
+    event.waitUntil(update);
     report(event, 'Stale-While-Revalidate', 'кэш + фоновое обновление', started);
     return cached;
   }
@@ -274,27 +216,20 @@ async function staleWhileRevalidate(event, cacheName) {
   return response ?? Response.error();
 }
 
-/**
- * HTML-страницы: сеть (через navigation preload) → сохранённая копия → офлайн-страница.
- * @param {FetchEvent} event
- */
+/** @param {FetchEvent} event */
 async function pageStrategy(event) {
   const started = performance.now();
   const strategy = 'Network First (страница)';
   try {
-    // preloadResponse — запрос, который браузер начал ещё до запуска воркера.
     const network = Promise.resolve(event.preloadResponse).then((r) => r ?? fetch(event.request));
     const response = await withTimeout(network, NETWORK_TIMEOUT_MS);
     if (response.ok) {
-      // Копию делаем сразу: после return браузер начнёт читать тело ответа,
-      // и clone() внутри асинхронного .then() упал бы с «body already used».
-      const copy = response.clone();
+      const copy = response.clone(); // клонируем до return, тело читается один раз
       event.waitUntil(caches.open(PAGES_CACHE).then((c) => c.put(event.request, copy)));
     }
     report(event, strategy, 'сеть', started);
     return response;
   } catch {
-    // ignoreSearch: «./?source=pwa» (start_url) и «./» — одна и та же страница.
     const options = { ignoreSearch: true };
     const cached =
       (await (await caches.open(PAGES_CACHE)).match(event.request, options)) ??
@@ -324,14 +259,8 @@ function withTimeout(promise, ms) {
   });
 }
 
-/* ---------------------------------------------- журнал для панели отладки */
-
-/**
- * Хранится в памяти воркера: браузер может остановить воркер в простое,
- * и журнал начнётся заново. Для демонстрации этого достаточно.
- * @type {{ time: string, path: string, strategy: string, source: string, ms: number }[]}
- */
-const fetchLog = [];
+/** @type {{ time: string, path: string, strategy: string, source: string, ms: number }[]} */
+const fetchLog = []; // журнал для панели «Под капотом»
 
 /**
  * @param {FetchEvent} event
@@ -350,7 +279,6 @@ function report(event, strategy, source, started) {
   fetchLog.unshift(entry);
   fetchLog.length = Math.min(fetchLog.length, 40);
 
-  // Сообщаем открытым вкладкам: панель «Под капотом» обновится сразу.
   event.waitUntil(
     sw.clients.matchAll({ type: 'window' }).then((windows) =>
       windows.forEach((client) => client.postMessage({ type: 'FETCH_LOG', entry }))

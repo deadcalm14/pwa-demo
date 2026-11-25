@@ -2,7 +2,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { formatConverted, formatRub, MAX_KOPECKS, parseKopecks, sumKopecks } from '../../demo/js/money.js';
 
-// Intl ставит неразрывные пробелы; для сравнения приводим к обычным.
 const plain = (/** @type {string} */ s) => s.replace(/[  ]/g, ' ');
 
 test('parseKopecks принимает разные форматы ввода', () => {
@@ -21,7 +20,6 @@ test('parseKopecks отклоняет некорректный ввод', () => 
 });
 
 test('копейки складываются без ошибок плавающей точки', () => {
-  // Во float: 0.1 + 0.2 = 0.30000000000000004
   const items = [{ amountKopecks: parseKopecks('0,1') ?? 0 }, { amountKopecks: parseKopecks('0,2') ?? 0 }];
   assert.equal(sumKopecks(items), 30);
   assert.equal(plain(formatRub(sumKopecks(items))), '0,30 ₽');

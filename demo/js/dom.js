@@ -1,11 +1,6 @@
 // @ts-check
-/*
- * Создание элементов без innerHTML. Текст пользователя всегда попадает в DOM
- * как текстовый узел, поэтому трата с названием «<img onerror=…>» не выполнит код (XSS).
- * Стили задаются через element.style — это разрешено политикой CSP (style-src 'self'),
- * в отличие от атрибута style="…" в разметке.
- */
 
+// Создание элементов без innerHTML: пользовательский текст попадает в DOM только как текст.
 /**
  * @template {keyof HTMLElementTagNameMap} K
  * @param {K} tag
@@ -33,7 +28,6 @@ export function h(tag, props = {}, ...children) {
 }
 
 /**
- * Типизированный querySelector, который падает с понятной ошибкой, если элемента нет.
  * @template {Element} [T=HTMLElement]
  * @param {string} selector
  * @returns {T}

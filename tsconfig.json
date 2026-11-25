@@ -1,5 +1,4 @@
 {
-  // Проверка типов для JavaScript через JSDoc: сборки нет, tsc только проверяет код.
   "compilerOptions": {
     "allowJs": true,
     "checkJs": true,

@@ -1,16 +1,12 @@
-/*
- * Визуальная идея: список трат — это кассовый чек. Без сети на чеке
- * появляется штамп «офлайн», и это единственный «громкий» элемент интерфейса.
- */
 :root {
   --page: #e6eaf2;
   --panel: #ffffff;
   --ink: #1e2a44;
   --muted: #66728a;
   --line: #d5dbe6;
-  --accent: #2c3a8c;      /* чернила штампа «В сети», theme_color */
+  --accent: #2c3a8c;
   --accent-ink: #ffffff;
-  --alert: #c8323c;       /* штамп «офлайн» */
+  --alert: #c8323c;
   --paper: #ffffff;
   --paper-ink: #22252b;
   --radius-s: 6px;
@@ -29,7 +25,7 @@
     --line: #2c364c;
     --accent: #8f9cf0;
     --accent-ink: #121826;
-    --paper: #f1f3f6;     /* бумага остаётся светлой, как настоящий чек */
+    --paper: #f1f3f6;
     --shadow: 0 8px 24px rgb(0 0 0 / 35%);
   }
 }
@@ -41,7 +37,6 @@ body {
   font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--ink);
   background: var(--page);
-  /* учёт «чёлки» и закруглений экрана, когда приложение открыто в отдельном окне */
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
@@ -51,8 +46,6 @@ h3 { font-size: 1rem; margin: 0 0 .5rem; }
 a { color: var(--accent); }
 
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-
-/* ---------------------------------------------------------------- шапка */
 
 .topbar {
   display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; justify-content: space-between;
@@ -68,8 +61,6 @@ a { color: var(--accent); }
 .net.is-offline { color: var(--alert); }
 .mode { color: var(--muted); }
 
-/* --------------------------------------------------------------- кнопки */
-
 .btn {
   font: inherit; font-weight: 600; font-size: .9375rem;
   padding: .5rem .875rem; border-radius: var(--radius-s);
@@ -82,8 +73,6 @@ a { color: var(--accent); }
 .btn-danger { background: transparent; color: var(--alert); border-color: currentColor; }
 .btn-wide { width: 100%; padding: .75rem; }
 .btn:disabled { opacity: .6; cursor: progress; }
-
-/* --------------------------------------------------------------- макет */
 
 .layout {
   display: grid; gap: clamp(1rem, 3vw, 2.5rem);
@@ -100,8 +89,6 @@ a { color: var(--accent); }
   padding: clamp(1rem, 3vw, 1.75rem); box-shadow: var(--shadow);
   display: grid; gap: 1.75rem;
 }
-
-/* --------------------------------------------------------------- форма */
 
 .form { display: grid; gap: .875rem; }
 .field { display: grid; gap: .25rem; align-content: start; }
@@ -128,8 +115,6 @@ input:focus { border-color: var(--accent); outline: none; }
 .chip input:checked + span { border-color: var(--chip); background: color-mix(in srgb, var(--chip) 14%, transparent); }
 .chip input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
 
-/* ---------------------------------------------------- итоги по категориям */
-
 .breakdown { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
 .breakdown li { display: grid; grid-template-columns: 8.5rem 1fr auto; gap: .75rem; align-items: center; font-size: .9375rem; }
 .bar { height: .5rem; background: var(--line); border-radius: 999px; overflow: hidden; }
@@ -139,17 +124,13 @@ input:focus { border-color: var(--accent); outline: none; }
 .tip { border-left: 3px solid var(--accent); padding-left: 1rem; }
 .tip p { margin: 0; }
 
-/* ----------------------------------------------------------------- чек */
-
 .receipt-wrap { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); min-width: 0; }
-/* Тень вешаем на обёртку: mask на самом чеке обрезал бы её */
 .receipt-shadow { filter: drop-shadow(0 6px 14px rgb(30 42 68 / 18%)); }
 .receipt {
   position: relative;
   background: var(--paper); color: var(--paper-ink);
   font-family: var(--receipt-font); font-size: .9375rem;
   padding: 2rem clamp(1.25rem, 4vw, 2rem) 2.25rem;
-  /* «Отрывной» зубчатый край сверху и снизу */
   --tooth: 10px;
   mask:
     conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / var(--tooth) 51% repeat-x,
@@ -185,7 +166,6 @@ input:focus { border-color: var(--accent); outline: none; }
 .total strong { font-variant-numeric: tabular-nums; }
 .fx { color: #6b7280; font-size: .8125rem; margin: .5rem 0 0; text-align: right; }
 
-/* Штамп «офлайн»: появляется, когда нет сети */
 .stamp {
   position: absolute; top: 4.25rem; right: 1.5rem;
   font: 800 1.25rem/1 system-ui, sans-serif; letter-spacing: .12em;
@@ -198,8 +178,6 @@ body.offline .stamp { opacity: .85; animation: stamp .35s cubic-bezier(.2, 1.6, 
 @keyframes stamp { from { transform: rotate(-12deg) scale(2.2); opacity: 0; } }
 
 .side-note { font-size: .875rem; color: var(--muted); margin: 0 .25rem; }
-
-/* --------------------------------------------------------- под капотом */
 
 .debug {
   max-width: 1080px; margin: 0 auto 6rem; padding: 0 clamp(1rem, 4vw, 2.5rem);
@@ -227,8 +205,6 @@ th { color: var(--muted); font-weight: 600; }
 .src-fallback { color: var(--alert); font-weight: 600; }
 @media (prefers-color-scheme: dark) { .src-net { color: #5fd3a0; } }
 
-/* ------------------------------------------------- плашка и диалог */
-
 .toast {
   position: fixed; left: 50%; bottom: calc(1rem + env(safe-area-inset-bottom)); transform: translateX(-50%);
   display: flex; gap: 1rem; align-items: center;
@@ -245,8 +221,6 @@ th { color: var(--muted); font-weight: 600; }
 .install-steps dt { font-weight: 700; margin-top: .75rem; }
 .install-steps dd { margin: .125rem 0 0; }
 .dialog-actions { display: flex; gap: .5rem; justify-content: flex-end; margin-top: 1rem; }
-
-/* ---------------------------------------- страницы about / offline */
 
 .page { max-width: 42rem; margin: 0 auto; padding: 1rem clamp(1rem, 4vw, 2.5rem) 3rem; }
 .page .panel { display: block; }

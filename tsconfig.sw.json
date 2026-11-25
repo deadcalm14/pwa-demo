@@ -1,5 +1,4 @@
 {
-  // Service Worker выполняется в WorkerGlobalScope: свои типы (WebWorker вместо DOM).
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "lib": ["ES2022", "WebWorker"]

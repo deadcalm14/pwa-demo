@@ -1,9 +1,4 @@
 // @ts-check
-/*
- * Логика интерфейса: форма, чек, итоги по категориям, курсы валют и совет дня.
- * О PWA здесь ничего нет — это обычное веб-приложение. Офлайн-режим и установку
- * добавляют manifest.webmanifest, sw.js и pwa.js, не меняя этот код.
- */
 import { addExpense, deleteExpense, getExpenses } from './db.js';
 import { $, h } from './dom.js';
 import { formatConverted, formatRub, parseKopecks, sumKopecks } from './money.js';
@@ -30,19 +25,13 @@ const dateInput = /** @type {HTMLInputElement} */ ($('#date'));
 let rates = null;
 let totalKopecks = 0;
 
-/*
- * Синхронизация вкладок: приложение может быть открыто в браузере и в окне
- * установленного PWA одновременно. Изменили данные в одной — остальные перерисуются.
- */
+// синхронизация между вкладками
 const channel = 'BroadcastChannel' in window ? new BroadcastChannel('moi-rashody') : null;
 channel?.addEventListener('message', (e) => e.data === 'expenses-changed' && render());
 const notifyOtherTabs = () => channel?.postMessage('expenses-changed');
 
-/* ------------------------------------------------------------- сообщения */
-
 let noticeTimer = 0;
 /**
- * Короткое сообщение под формой. Ошибки объявляются скринридером сразу (role=alert).
  * @param {string} text
  * @param {'info' | 'error'} [kind]
  */
@@ -62,8 +51,6 @@ function describeError(error) {
   }
   return error instanceof Error ? error.message : String(error);
 }
-
-/* ------------------------------------------------------------- отрисовка */
 
 function renderCategoryPicker() {
   const fieldset = $('#categories');
@@ -93,7 +80,6 @@ async function render() {
 
   let lastDate = '';
   for (const item of items) {
-    // Разделитель по дням, как на длинном чеке.
     if (item.date !== lastDate) {
       list.append(h('li', { class: 'line-day' }, dayFormat.format(new Date(`${item.date}T00:00`))));
       lastDate = item.date;
@@ -149,16 +135,12 @@ function renderBreakdown(items) {
   }
 }
 
-/* --------------------------------------------- данные «с сервера» (JSON) */
-
-// Курсы: Service Worker отдаёт их по стратегии Network First.
 async function loadRates() {
   try {
     const res = await fetch('data/rates.json');
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     rates = await res.json();
   } catch {
-    // Нет сети и нет сохранённой копии — оставляем прошлые курсы, если они были.
   }
   renderFx();
 }
@@ -174,7 +156,6 @@ function renderFx() {
   el.textContent = `≈ ${parts.join(', ')}. Курсы от ${date}, демо-данные.`;
 }
 
-// Совет дня: Service Worker отдаёт его по стратегии Stale-While-Revalidate.
 async function loadTip() {
   const el = $('#tip-text');
   try {
@@ -189,14 +170,8 @@ async function loadTip() {
   }
 }
 
-/* ------------------------------------------------------------ изменения */
-
 let persistRequested = false;
-/**
- * Данные существуют только на устройстве, поэтому после первой записи просим
- * браузер не удалять их при нехватке места (navigator.storage.persist).
- * Chrome решает сам по «вовлечённости», Firefox спросит пользователя.
- */
+// просим браузер не удалять данные при нехватке места
 function requestPersistence() {
   if (persistRequested || !navigator.storage?.persist) return;
   persistRequested = true;
@@ -259,11 +234,9 @@ form.addEventListener('submit', async (event) => {
 
 function today() {
   const d = new Date();
-  d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); // локальная дата, а не UTC
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
   return d.toISOString().slice(0, 10);
 }
-
-/* ------------------------------------------------------------------ старт */
 
 dateInput.value = today();
 dateInput.max = today();
@@ -272,5 +245,4 @@ render();
 loadRates();
 loadTip();
 
-// Сеть вернулась — обновляем курсы.
 window.addEventListener('online', loadRates);

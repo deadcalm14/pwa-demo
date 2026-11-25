@@ -1,5 +1,4 @@
 {
-  // Node.js-скрипты: сервер, сборка манифеста предкэша, тесты.
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "lib": ["ES2023"],

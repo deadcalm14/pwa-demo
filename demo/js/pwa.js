@@ -1,27 +1,12 @@
 // @ts-check
-/*
- * Всё, что относится к PWA на стороне страницы:
- *  1. регистрация Service Worker и обновление версии;
- *  2. установка приложения (beforeinstallprompt);
- *  3. индикатор сети;
- *  4. панель «Под капотом» для демонстрации.
- */
 import { DB_NAME } from './db.js';
 import { $, h } from './dom.js';
 
-/**
- * Событие beforeinstallprompt есть только в Chromium и не входит в стандартные типы DOM.
- * @typedef {Event & { prompt(): Promise<void>, userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> }} BeforeInstallPromptEvent
- */
+/** @typedef {Event & { prompt(): Promise<void>, userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> }} BeforeInstallPromptEvent */
 
-/**
- * Минимальное описание window.trustedTypes (есть пока только в Chromium).
- * @typedef {{ createPolicy(name: string, rules: { createScriptURL(url: string): string }): { createScriptURL(url: string): string } }} TrustedTypePolicyFactoryLike
- */
+/** @typedef {{ createPolicy(name: string, rules: { createScriptURL(url: string): string }): { createScriptURL(url: string): string } }} TrustedTypePolicyFactoryLike */
 
 const swContainer = 'serviceWorker' in navigator ? navigator.serviceWorker : null;
-
-/* ------------------------------------------------------------ плашки */
 
 /**
  * @param {string} text
@@ -41,17 +26,10 @@ function showToast(text, actionLabel, onAction) {
   toast.hidden = false;
 }
 
-/* ------------------------------------------- 1. Регистрация Service Worker */
-
 /** @type {ServiceWorkerRegistration | null} */
 let registration = null;
 
-/*
- * Trusted Types (CSP require-trusted-types-for 'script'): браузер не принимает
- * обычные строки в «опасных» API — innerHTML, eval и URL скриптов, включая
- * serviceWorker.register(). Политика «pwa» пропускает ровно один адрес — наш воркер.
- * В браузерах без Trusted Types используется обычная строка.
- */
+// Trusted Types: регистрировать разрешено только ./sw.js
 const SW_URL = './sw.js';
 const trustedTypes = /** @type {{ trustedTypes?: TrustedTypePolicyFactoryLike }} */ (/** @type {unknown} */ (window)).trustedTypes;
 const swScriptURL = trustedTypes
@@ -64,7 +42,6 @@ const swScriptURL = trustedTypes
     }).createScriptURL(SW_URL)
   : SW_URL;
 
-// Прогрессивное улучшение: без поддержки SW приложение работает как обычный сайт.
 if (swContainer) {
   window.addEventListener('load', registerSW);
 } else {
@@ -74,8 +51,6 @@ if (swContainer) {
 async function registerSW() {
   if (!swContainer) return;
   try {
-    // scope по умолчанию — папка, где лежит sw.js. Поэтому sw.js кладут в корень приложения.
-    // updateViaCache: 'none' — при проверке обновлений не брать sw.js из HTTP-кэша.
     registration = await swContainer.register(swScriptURL, { updateViaCache: 'none' });
   } catch (error) {
     $('#sw-state').textContent = `ошибка регистрации: ${error instanceof Error ? error.message : error}`;
@@ -83,14 +58,12 @@ async function registerSW() {
   }
   const reg = registration;
 
-  // Новая версия уже скачана и ждёт (например, пользователь закрыл вкладку, не нажав «Обновить»).
   if (reg.waiting && swContainer.controller) offerUpdate(reg.waiting);
 
-  // Браузер нашёл изменённый sw.js и начал установку новой версии.
   reg.addEventListener('updatefound', () => {
     const worker = reg.installing;
     worker?.addEventListener('statechange', () => {
-      // installed + есть активный воркер = это обновление, а не первая установка.
+      // installed + есть контроллер = это обновление, а не первая установка
       if (worker.state === 'installed' && swContainer.controller) offerUpdate(worker);
       updateDebug();
     });
@@ -108,14 +81,8 @@ function offerUpdate(worker) {
   });
 }
 
-/*
- * controllerchange срабатывает в двух разных ситуациях:
- *  — первая установка: воркер вызвал clients.claim() и взял под контроль страницу,
- *    которая и так загружена из сети. Перезагружать нельзя — пользователь мог уже
- *    начать вводить трату (это была ошибка в первой версии демо);
- *  — обновление: новая версия активирована. Если пользователь нажал «Обновить» в этой
- *    вкладке — перезагружаем; если в другой — предлагаем, а не перезагружаем молча.
- */
+// При первой установке controllerchange тоже срабатывает (из-за clients.claim),
+// поэтому перезагружаем страницу только при настоящем обновлении.
 let wasControlled = Boolean(swContainer?.controller);
 let reloadRequested = false;
 swContainer?.addEventListener('controllerchange', () => {
@@ -128,32 +95,25 @@ swContainer?.addEventListener('controllerchange', () => {
   else showToast('Приложение обновилось в другой вкладке.', 'Перезагрузить', () => location.reload());
 });
 
-/**
- * Установленное приложение может неделями висеть открытым в своём окне,
- * а браузер сам проверяет обновления только при переходах между страницами.
- * Поэтому проверяем при возвращении в приложение и раз в час.
- * @param {ServiceWorkerRegistration} reg
- */
+/** @param {ServiceWorkerRegistration} reg */
+// установленное приложение может долго не перезагружаться — проверяем обновления сами
 function scheduleUpdateChecks(reg) {
   const HOUR = 60 * 60 * 1000;
   let lastCheck = Date.now();
   const check = () => {
     if (!navigator.onLine || Date.now() - lastCheck < 5 * 60 * 1000) return;
     lastCheck = Date.now();
-    reg.update().catch(() => undefined); // без сети — просто попробуем позже
+    reg.update().catch(() => undefined);
   };
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && check());
   setInterval(check, HOUR);
 }
 
-/* ------------------------------------------------------- 2. Установка */
-
 /** @type {BeforeInstallPromptEvent | null} */
 let deferredPrompt = null;
 const installButton = /** @type {HTMLButtonElement} */ ($('#install-btn'));
 
-// Chromium-браузеры присылают это событие, когда приложение можно установить.
-// Отменяем стандартную мини-подсказку и показываем свою кнопку.
+// только Chromium: прячем стандартную подсказку и показываем свою кнопку
 window.addEventListener('beforeinstallprompt', (event) => {
   event.preventDefault();
   deferredPrompt = /** @type {BeforeInstallPromptEvent} */ (event);
@@ -163,10 +123,10 @@ window.addEventListener('beforeinstallprompt', (event) => {
 installButton.addEventListener('click', async () => {
   if (!deferredPrompt) return;
   const prompt = deferredPrompt;
-  deferredPrompt = null; // событие можно использовать только один раз
+  deferredPrompt = null;
   installButton.hidden = true;
-  await prompt.prompt(); // системный диалог установки
-  const { outcome } = await prompt.userChoice; // accepted | dismissed
+  await prompt.prompt();
+  const { outcome } = await prompt.userChoice;
   console.info('Ответ пользователя на установку:', outcome);
 });
 
@@ -178,10 +138,8 @@ window.addEventListener('appinstalled', () => {
 const installDialog = /** @type {HTMLDialogElement} */ ($('#install-dialog'));
 $('#install-help-btn').addEventListener('click', () => installDialog.showModal());
 
-// Как запущено приложение: во вкладке браузера или в собственном окне.
 const standalone = window.matchMedia('(display-mode: standalone)');
 function updateDisplayMode() {
-  // navigator.standalone — нестандартное свойство Safari на iOS.
   const isApp = standalone.matches || /** @type {{ standalone?: boolean }} */ (navigator).standalone === true;
   $('#mode-badge').hidden = !isApp;
   $('#install-help-btn').hidden = isApp;
@@ -190,14 +148,7 @@ function updateDisplayMode() {
 standalone.addEventListener('change', updateDisplayMode);
 updateDisplayMode();
 
-/* --------------------------------------------------- 3. Индикатор сети */
-
-/*
- * navigator.onLine === false означает «сети точно нет».
- * true — только «есть подключение» (например, к Wi-Fi), но не гарантия, что интернет
- * работает. Поэтому учитываем и второй сигнал: удался ли последний запрос в сеть
- * по стратегии Network First (воркер сообщает об этом в журнале).
- */
+// navigator.onLine не гарантирует интернет, поэтому учитываем и неудачные запросы
 let lastRequestFailed = false;
 
 function updateNetwork() {
@@ -214,8 +165,6 @@ window.addEventListener('online', () => {
 window.addEventListener('offline', updateNetwork);
 updateNetwork();
 
-/* ---------------------------------------------- 4. Панель «Под капотом» */
-
 /** @typedef {{ time: string, path: string, strategy: string, source: string, ms: number }} LogEntry */
 
 /** @type {Record<string, string>} */
@@ -229,7 +178,6 @@ const STATE_RU = {
 };
 
 /**
- * Запрос → ответ через MessageChannel: у каждого запроса свой канал для ответа.
  * @param {ServiceWorker} worker
  * @returns {Promise<{ version: string, log: LogEntry[] } | null>}
  */
@@ -261,7 +209,6 @@ async function updateDebug() {
     }
   }
 
-  // Cache Storage доступен и со страницы, не только из воркера.
   const names = (await caches.keys()).sort();
   const cacheList = $('#cache-list');
   cacheList.replaceChildren();
@@ -277,7 +224,6 @@ async function updateDebug() {
   }
   if (!names.length) cacheList.append(h('li', { class: 'muted' }, 'Кэш пуст'));
 
-  // Сколько места занимает приложение, сколько разрешено и защищены ли данные от удаления.
   if (navigator.storage?.estimate) {
     const { usage = 0, quota = 0 } = await navigator.storage.estimate();
     const persisted = await navigator.storage.persisted?.();
@@ -301,13 +247,11 @@ function renderLog(entries) {
   $('#fetch-log').replaceChildren(...entries.map(logRow));
 }
 
-// Воркер присылает каждую новую запись журнала.
 swContainer?.addEventListener('message', (event) => {
   if (event.data?.type !== 'FETCH_LOG') return;
   /** @type {LogEntry} */
   const entry = event.data.entry;
 
-  // Запросы по стратегии Network First показывают, есть ли на самом деле интернет.
   if (entry.strategy.startsWith('Network First')) {
     lastRequestFailed = entry.source !== 'сеть';
     updateNetwork();
@@ -323,8 +267,6 @@ $('#debug').addEventListener('toggle', (e) => /** @type {HTMLDetailsElement} */ 
 $('#refresh-debug').addEventListener('click', updateDebug);
 
 $('#check-update').addEventListener('click', async () => {
-  // Просим браузер сравнить sw.js на сервере с установленным (побайтово).
-  // Браузер и сам делает это при каждом переходе; кнопка — чтобы не перезагружать страницу.
   try {
     await registration?.update();
   } catch {
@@ -338,12 +280,9 @@ const resetDialog = /** @type {HTMLDialogElement} */ ($('#reset-dialog'));
 $('#reset-all').addEventListener('click', () => resetDialog.showModal());
 resetDialog.addEventListener('close', async () => {
   if (resetDialog.returnValue !== 'confirm') return;
-  // getRegistration() без аргументов — регистрация, управляющая этой страницей.
-  // getRegistrations() вернул бы и воркеры других приложений на этом origin.
   await (await swContainer?.getRegistration())?.unregister();
-  // Удаляем только свои кэши: на общем origin могут быть кэши других приложений.
   const names = await caches.keys();
   await Promise.all(names.filter((n) => n.startsWith('moi-rashody-')).map((n) => caches.delete(n)));
-  indexedDB.deleteDatabase(DB_NAME); // удалится, когда страница закроет соединение при перезагрузке
+  indexedDB.deleteDatabase(DB_NAME);
   location.reload();
 });

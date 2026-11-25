@@ -1,26 +1,9 @@
 // @ts-check
-/**
- * Генерирует манифест предкэша и вписывает его в sw.js.
- *
- *   node scripts/build-sw.mjs [папка=demo]           — обновить sw.js
- *   node scripts/build-sw.mjs [папка=demo] --check   — только проверить (для CI)
- *
- * Зачем: раньше версию кэша нужно было менять руками, и забыть это — частая
- * причина «пользователи застряли на старой версии». Теперь у каждого файла
- * оболочки есть ревизия — первые 16 символов SHA-256 его содержимого,
- * а версия приложения — хэш всех ревизий. Изменился любой файл → изменился
- * sw.js → браузер ставит новую версию. Тот же принцип у Workbox (injectManifest).
- *
- * Ревизии нужны и самому воркеру: при установке он сверяет хэш скачанного файла
- * с ревизией (защита от CDN, который ещё отдаёт старую копию) и не скачивает
- * повторно файлы, которые не изменились.
- */
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-/** Оболочка приложения: всё, без чего интерфейс не откроется офлайн. */
 export const SHELL_FILES = [
   'index.html',
   'offline.html',
@@ -51,7 +34,6 @@ export async function buildManifest(root) {
   for (const file of SHELL_FILES) {
     const revision = sha256(await readFile(path.join(root, file))).slice(0, 16);
     entries.push({ url: `./${file}`, revision });
-    // Корень «./» и «./index.html» — один файл, но для кэша это два разных URL.
     if (file === 'index.html') entries.unshift({ url: './', revision });
   }
   const version = sha256(Buffer.from(entries.map((e) => e.revision).join(''))).slice(0, 8);
@@ -91,7 +73,6 @@ export async function injectManifest(root, { check = false } = {}) {
   return { changed, version: manifest.version };
 }
 
-// Запуск из командной строки
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = process.argv.slice(2);
   const check = args.includes('--check');

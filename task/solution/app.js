@@ -1,6 +1,3 @@
-// Цитатник: показывает случайную цитату из data/quotes.json
-// и хранит избранное в localStorage.
-
 let quotes = [];
 let current = null;
 
@@ -62,8 +59,6 @@ loadQuotes();
 renderFavorites();
 
 // Шаг 2: регистрация Service Worker.
-// Проверка 'serviceWorker' in navigator — прогрессивное улучшение:
-// в старом браузере приложение просто работает как обычный сайт.
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker
@@ -73,7 +68,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-// Задание со звёздочкой: показываем, что приложение работает без сети.
 function updateStatus() {
   $('#status').textContent = navigator.onLine ? '' : 'Нет сети — показываю сохранённые цитаты';
 }
