@@ -24,14 +24,21 @@
 15. Chrome for Developers. *Workbox*. https://developer.chrome.com/docs/workbox
 16. Vite PWA (`vite-plugin-pwa`). https://vite-pwa-org.netlify.app/
 
+## Реализация: производительность, надёжность, безопасность
+
+17. web.dev. *Speed up service worker with navigation preloads*. https://web.dev/blog/navigation-preload
+18. Chrome for Developers. *Precaching dos and don'ts* (Workbox). https://developer.chrome.com/docs/workbox/precaching-dos-and-donts
+19. MDN Web Docs. *Content Security Policy (CSP)*. https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP
+20. MDN Web Docs. *Broadcast Channel API*. https://developer.mozilla.org/en-US/docs/Web/API/Broadcast_Channel_API
+
 ## Поддержка в браузерах
 
-17. WebKit. *WebKit Features in Safari 26.0* (раздел «Every site can be a web app on iOS and iPadOS»). https://webkit.org/blog/17333/webkit-features-in-safari-26-0/
-18. WebKit. *Web Push for Web Apps on iOS and iPadOS* (iOS 16.4). https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/
-19. Mozilla. *Firefox 143.0 Release Notes* (веб-приложения на панели задач Windows). https://www.firefox.com/en-US/firefox/143.0/releasenotes/
-20. Can I use. *Service Workers*. https://caniuse.com/serviceworkers
+21. WebKit. *WebKit Features in Safari 26.0* (раздел «Every site can be a web app on iOS and iPadOS»). https://webkit.org/blog/17333/webkit-features-in-safari-26-0/
+22. WebKit. *Web Push for Web Apps on iOS and iPadOS* (iOS 16.4). https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/
+23. Mozilla. *Firefox 143.0 Release Notes* (веб-приложения на панели задач Windows). https://www.firefox.com/en-US/firefox/143.0/releasenotes/
+24. Can I use. *Service Workers*. https://caniuse.com/serviceworkers
 
 ## Примеры PWA для изучения
 
-21. Squoosh (сжатие изображений, работает офлайн). https://squoosh.app
-22. Excalidraw (доска для рисования, устанавливается). https://excalidraw.com
+25. Squoosh (сжатие изображений, работает офлайн). https://squoosh.app
+26. Excalidraw (доска для рисования, устанавливается). https://excalidraw.com

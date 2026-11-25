@@ -1,16 +1,26 @@
 {
   "name": "pwa-demo",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Progressive Web Apps: устанавливаемое веб-приложение с офлайн-режимом. Демо, презентация и практическое задание.",
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node server.js demo 8080",
+    "build": "node scripts/build-sw.mjs demo",
+    "start": "npm run build && node server.js demo 8080",
     "task": "node server.js task/starter 8081",
-    "solution": "node server.js task/solution 8082"
+    "solution": "node server.js task/solution 8082",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.sw.json && tsc -p tsconfig.node.json",
+    "test": "node --test \"tests/unit/*.test.mjs\"",
+    "test:e2e": "node --test --test-concurrency=1 \"tests/e2e/*.test.mjs\"",
+    "check": "node scripts/build-sw.mjs demo --check && npm run typecheck && npm test && npm run test:e2e"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "playwright": "^1.63.0",
+    "typescript": "^6.0.3"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=22"
   },
   "license": "MIT"
 }

@@ -104,7 +104,12 @@ a { color: var(--accent); }
 /* --------------------------------------------------------------- форма */
 
 .form { display: grid; gap: .875rem; }
-.form label { display: grid; gap: .25rem; font-size: .875rem; font-weight: 600; color: var(--muted); }
+.field { display: grid; gap: .25rem; align-content: start; }
+.field label { font-size: .875rem; font-weight: 600; color: var(--muted); }
+.hint { font-size: .8125rem; color: var(--muted); }
+input:invalid:not(:placeholder-shown):not(:focus) { border-color: var(--alert); }
+.notice { margin: 0; min-height: 1.5em; font-size: .9375rem; color: var(--muted); }
+.notice[data-kind="error"] { color: var(--alert); font-weight: 600; }
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
 input {
   font: inherit; color: var(--ink); background: transparent;
@@ -239,6 +244,7 @@ th { color: var(--muted); font-weight: 600; }
 .dialog::backdrop { background: rgb(18 24 38 / 50%); }
 .install-steps dt { font-weight: 700; margin-top: .75rem; }
 .install-steps dd { margin: .125rem 0 0; }
+.dialog-actions { display: flex; gap: .5rem; justify-content: flex-end; margin-top: 1rem; }
 
 /* ---------------------------------------- страницы about / offline */
 

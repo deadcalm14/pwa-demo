@@ -1,7 +1,10 @@
 // Решение практического задания: Service Worker для «Цитатника».
 
 // Шаг 3. Версия кэша: меняйте при каждом изменении файлов оболочки.
-const CACHE = 'quotes-v1';
+// Префикс «quotes-» нужен, чтобы при очистке удалять только свои кэши:
+// Cache Storage общий для всего сайта (origin), там могут быть кэши других приложений.
+const PREFIX = 'quotes-';
+const CACHE = `${PREFIX}v1`;
 
 const APP_SHELL = [
   './',
@@ -31,7 +34,9 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(
+        keys.filter((k) => k.startsWith(PREFIX) && k !== CACHE).map((k) => caches.delete(k))
+      ))
       .then(() => self.clients.claim())
   );
 });

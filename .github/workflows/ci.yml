@@ -1,0 +1,55 @@
+# Проверки на каждый push и pull request; публикация демо на GitHub Pages —
+# только из main и только если все проверки прошли.
+# Включите Pages: Settings → Pages → Source: GitHub Actions.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # После первого `npm install` закоммитьте package-lock.json и замените на `npm ci`.
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      - name: Манифест предкэша актуален
+        run: node scripts/build-sw.mjs demo --check
+      - name: Проверка типов
+        run: npm run typecheck
+      - name: Unit-тесты
+        run: npm test
+      - name: E2E-тесты
+        run: npm run test:e2e
+
+  deploy:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: demo
+      - id: deployment
+        uses: actions/deploy-pages@v4

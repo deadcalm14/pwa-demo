@@ -3,6 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!--
+    CSP: браузер выполнит только скрипты и стили с нашего origin. Даже если в данные
+    попадёт вредоносная строка, встроенный скрипт не запустится.
+  -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; require-trusted-types-for 'script'; trusted-types pwa">
   <title>Мои расходы</title>
   <meta name="description" content="Учёт расходов, который работает без интернета. Демо Progressive Web App.">
 
@@ -15,6 +20,10 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 
   <link rel="stylesheet" href="css/styles.css">
+  <!-- Загружаем модули параллельно, а не цепочкой import → import -->
+  <link rel="modulepreload" href="js/db.js">
+  <link rel="modulepreload" href="js/dom.js">
+  <link rel="modulepreload" href="js/money.js">
 </head>
 <body>
   <header class="topbar">
@@ -23,65 +32,69 @@
       <span>Мои расходы</span>
     </div>
     <div class="topbar-actions">
-      <span id="net-status" class="net" role="status" aria-live="polite">В сети</span>
+      <span id="net-status" class="net" role="status">В сети</span>
       <span id="mode-badge" class="mode" hidden>Установлено</span>
-      <button id="install-btn" class="btn btn-primary" hidden>Установить</button>
-      <button id="install-help-btn" class="btn btn-ghost">Как установить?</button>
+      <button id="install-btn" class="btn btn-primary" type="button" hidden>Установить</button>
+      <button id="install-help-btn" class="btn btn-ghost" type="button">Как установить?</button>
     </div>
   </header>
+
+  <noscript><p class="page">Для работы приложения нужен JavaScript.</p></noscript>
 
   <main class="layout">
     <section class="panel" aria-labelledby="add-title">
       <h2 id="add-title">Новая трата</h2>
       <form id="expense-form" class="form" autocomplete="off">
-        <label>
-          На что
-          <input name="title" required maxlength="60" placeholder="Например, кофе">
-        </label>
-        <div class="form-row">
-          <label>
-            Сумма, ₽
-            <input name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" required placeholder="0">
-          </label>
-          <label>
-            Дата
-            <input name="date" type="date" required>
-          </label>
+        <div class="field">
+          <label for="title">На что</label>
+          <input id="title" name="title" required maxlength="60" placeholder="Например, кофе">
         </div>
-        <fieldset class="categories">
+        <div class="form-row">
+          <div class="field">
+            <label for="amount">Сумма, ₽</label>
+            <input id="amount" name="amount" inputmode="decimal" required placeholder="0" aria-describedby="amount-hint">
+            <small id="amount-hint" class="hint">Можно с копейками: 99,90</small>
+          </div>
+          <div class="field">
+            <label for="date">Дата</label>
+            <input id="date" name="date" type="date" required>
+          </div>
+        </div>
+        <fieldset id="categories" class="categories">
           <legend>Категория</legend>
-          <!-- Кнопки категорий генерируются в app.js -->
+          <!-- Кнопки категорий создаёт app.js -->
         </fieldset>
         <button class="btn btn-primary btn-wide" type="submit">Добавить трату</button>
+        <p id="notice" class="notice" role="status" aria-live="polite"></p>
       </form>
 
-      <div class="summary" aria-labelledby="summary-title">
+      <div class="summary">
         <h2 id="summary-title">По категориям</h2>
-        <ul id="breakdown" class="breakdown"></ul>
+        <ul id="breakdown" class="breakdown" aria-labelledby="summary-title"></ul>
       </div>
 
-      <aside class="tip" aria-live="polite">
-        <h3>Совет дня</h3>
+      <aside class="tip" aria-labelledby="tip-title">
+        <h3 id="tip-title">Совет дня</h3>
         <p id="tip-text">Загружаю…</p>
       </aside>
     </section>
 
     <section class="receipt-wrap" aria-labelledby="receipt-title">
       <div class="receipt-shadow">
-      <article class="receipt" id="receipt">
-        <div id="offline-stamp" class="stamp" aria-hidden="true">офлайн</div>
-        <h2 id="receipt-title" class="receipt-head">Чек расходов</h2>
-        <p class="receipt-sub" id="receipt-sub">Хранится только на этом устройстве</p>
-        <ol id="expense-list" class="lines"></ol>
-        <p id="empty" class="empty">Пока пусто. Добавьте первую трату слева — она сохранится даже без интернета.</p>
-        <div class="total">
-          <span>Итого</span>
-          <strong id="total">0 ₽</strong>
-        </div>
-        <p class="fx" id="fx">Курсы загружаются…</p>
-      </article>
+        <article class="receipt" id="receipt">
+          <div id="offline-stamp" class="stamp" aria-hidden="true">офлайн</div>
+          <h2 id="receipt-title" class="receipt-head">Чек расходов</h2>
+          <p class="receipt-sub">Хранится только на этом устройстве</p>
+          <ol id="expense-list" class="lines"></ol>
+          <p id="empty" class="empty">Пока пусто. Добавьте первую трату — она сохранится даже без интернета.</p>
+          <div class="total">
+            <span>Итого</span>
+            <strong id="total">0 ₽</strong>
+          </div>
+          <p class="fx" id="fx">Курсы загружаются…</p>
+        </article>
       </div>
-      <p class="side-note">Посмотрите, как приложение ведёт себя без сети: <a href="about.html">страница «О приложении»</a> не входит в оболочку и без сети покажет офлайн-заглушку, если вы её ещё не открывали.</p>
+      <p class="side-note">Проверьте работу без сети: <a href="about.html">страница «О приложении»</a> не входит в оболочку. Если вы её ещё не открывали, без сети вместо неё появится офлайн-заглушка.</p>
     </section>
   </main>
 
@@ -98,9 +111,9 @@
           <dt>Хранилище</dt><dd id="storage">—</dd>
         </dl>
         <div class="debug-actions">
-          <button class="btn btn-ghost" id="check-update">Проверить обновление</button>
-          <button class="btn btn-ghost" id="refresh-debug">Обновить данные</button>
-          <button class="btn btn-danger" id="reset-all">Сбросить всё</button>
+          <button class="btn btn-ghost" id="check-update" type="button">Проверить обновление</button>
+          <button class="btn btn-ghost" id="refresh-debug" type="button">Обновить данные</button>
+          <button class="btn btn-danger" id="reset-all" type="button">Сбросить всё</button>
         </div>
       </div>
       <div>
@@ -108,24 +121,24 @@
         <ul id="cache-list" class="cache-list"></ul>
       </div>
       <div class="debug-log">
-        <h3>Запросы, обработанные воркером</h3>
-        <table>
-          <thead><tr><th>Время</th><th>Файл</th><th>Стратегия</th><th>Ответ из</th><th>мс</th></tr></thead>
-          <tbody id="fetch-log"><tr><td colspan="5">Запросов пока нет</td></tr></tbody>
+        <h3 id="log-title">Запросы, обработанные воркером</h3>
+        <table aria-labelledby="log-title">
+          <thead><tr><th scope="col">Время</th><th scope="col">Файл</th><th scope="col">Стратегия</th><th scope="col">Ответ из</th><th scope="col">мс</th></tr></thead>
+          <tbody id="fetch-log"><tr class="log-empty"><td colspan="5">Запросов пока нет</td></tr></tbody>
         </table>
       </div>
     </div>
   </details>
 
-  <!-- Плашка обновления -->
-  <div id="update-toast" class="toast" role="alert" hidden>
-    <span>Доступна новая версия приложения.</span>
-    <button class="btn btn-primary" id="update-btn">Обновить</button>
+  <!-- Плашка: обновление приложения -->
+  <div id="toast" class="toast" role="alert" hidden>
+    <span id="toast-text"></span>
+    <button class="btn btn-primary" id="toast-action" type="button">Обновить</button>
   </div>
 
   <!-- Инструкция по установке для браузеров без кнопки -->
-  <dialog id="install-dialog" class="dialog">
-    <h2>Как установить приложение</h2>
+  <dialog id="install-dialog" class="dialog" aria-labelledby="install-title">
+    <h2 id="install-title">Как установить приложение</h2>
     <dl class="install-steps">
       <dt>Chrome, Edge (компьютер)</dt>
       <dd>Значок установки справа в адресной строке или кнопка «Установить» в шапке.</dd>
@@ -140,6 +153,15 @@
     </dl>
     <p class="muted">Установка работает только по HTTPS или на localhost.</p>
     <form method="dialog"><button class="btn btn-primary">Понятно</button></form>
+  </dialog>
+
+  <dialog id="reset-dialog" class="dialog" aria-labelledby="reset-title">
+    <h2 id="reset-title">Сбросить приложение?</h2>
+    <p>Будут удалены Service Worker, кэш и все траты на этом устройстве. Отменить это нельзя.</p>
+    <form method="dialog" class="dialog-actions">
+      <button class="btn btn-ghost" value="cancel">Отмена</button>
+      <button class="btn btn-danger" value="confirm">Удалить всё</button>
+    </form>
   </dialog>
 
   <!-- type="module": современный JS с import, выполняется после разбора HTML -->
