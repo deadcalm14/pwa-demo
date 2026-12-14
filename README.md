@@ -7,7 +7,7 @@
 3. Склонировать репозиторий:
 
 ```bash
-git clone <url> pwa-demo
+git clone https://github.com/deadcalm14/pwa-demo.git pwa-demo
 cd pwa-demo
 ```
 
